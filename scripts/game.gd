@@ -12,6 +12,7 @@ var clock := 180.0
 var clock_label: Label
 
 func _ready() -> void:
+	_setup_input()
 	_make_field()
 	_make_teams()
 	_make_ball()
@@ -193,3 +194,20 @@ func _goal(z: float) -> void:
 	for x in [-3.0,3.0]:
 		_box("TiangGawang",Vector3(0.15,2.2,0.15),Vector3(x,1.1,z),Color.WHITE)
 	_box("MistarGawang",Vector3(6,0.15,0.15),Vector3(0,2.2,z),Color.WHITE)
+
+func _setup_input() -> void:
+	for action in ["move_left", "move_right", "move_up", "move_down", "kick"]:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+	var keys := {
+		"move_left": [KEY_A, KEY_LEFT],
+		"move_right": [KEY_D, KEY_RIGHT],
+		"move_up": [KEY_W, KEY_UP],
+		"move_down": [KEY_S, KEY_DOWN],
+		"kick": [KEY_SPACE]
+	}
+	for action in keys:
+		for keycode in keys[action]:
+			var key_event := InputEventKey.new()
+			key_event.physical_keycode = keycode
+			InputMap.action_add_event(action, key_event)
