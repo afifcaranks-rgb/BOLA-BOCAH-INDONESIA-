@@ -1,21 +1,19 @@
 # Bola Bocah Indonesia
 
-Prototype game sepak bola 3D bertema anak-anak Indonesia bermain di lapangan kampung.
+Game sepak bola kampung bertema anak-anak Indonesia, dibuat sebagai prototype HTML5 Canvas tanpa Godot.
 
 ## Status
-Prototype awal Godot 4. Belum berupa APK final.
+Prototype HTML5 sudah tersedia di `index.html`. Belum menjadi APK Android.
 
-## Fitur awal
-- Dua tim, masing-masing 4 pemain lapangan dan 1 penjaga gawang.
-- Lapangan kampung 3D sederhana.
-- Bola fisika yang dapat ditendang.
-- Kontrol keyboard dan kontrol sentuh dasar Android.
-- Kamera third-person sederhana.
+## Fitur
+- Pertandingan 5 lawan 5.
+- Lapangan sepak bola dengan latar sawah, saluran irigasi, pepohonan, dan rumah kampung.
+- Karakter kartun sederhana.
+- Bola, tendangan, operan, skor, dan timer pertandingan.
+- Kontrol sentuh untuk Android: joystick kiri, tombol OPER, dan TENDANG.
+- Bisa dimainkan langsung di browser modern tanpa instalasi engine.
 
 ## Menjalankan
-Buka folder ini dengan Godot 4.x, lalu jalankan project.
+Buka `index.html` di browser, atau aktifkan GitHub Pages dari Settings → Pages dengan source branch `main` dan folder `/ (root)`.
 
-Kontrol PC: WASD / panah untuk bergerak, Space untuk menendang.
-Android: geser sisi kiri layar untuk bergerak, ketuk sisi kanan untuk menendang.
-
-Target: Android dengan renderer Compatibility agar ringan.
+Catatan: ini masih prototype awal. Animasi, penjaga gawang khusus, AI lebih pintar, dan penyempurnaan gameplay akan ditambahkan bertahap.
