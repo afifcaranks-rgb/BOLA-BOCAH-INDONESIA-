@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#164d31">
+<title>Bola Bocah Indonesia</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102c20;font-family:system-ui,Arial,sans-serif;touch-action:none}#game{display:block;width:100vw;height:100dvh;background:#83c96a}#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 3px #123}#top{position:absolute;top:env(safe-area-inset-top,8px);left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#102b22d9;border:2px solid #ffffff55;border-radius:16px;padding:7px 15px;font-weight:900;white-space:nowrap}#score{font-size:22px;letter-spacing:2px}#clock{font-size:14px;color:#ffe98a}#team{font-size:11px;color:#bde9c6}#help{position:absolute;left:12px;top:12px;font-size:11px;color:#fff9}#controls{position:absolute;inset:auto 0 max(15px,env(safe-area-inset-bottom)) 0;height:145px;display:flex;justify-content:space-between;align-items:end;padding:0 20px}#stick{width:118px;height:118px;border:2px solid #ffffff88;border-radius:50%;background:#102b2266;position:relative;pointer-events:auto;touch-action:none}#nub{position:absolute;width:48px;height:48px;border-radius:50%;background:#ffffffbb;border:3px solid #fff;left:33px;top:33px;box-shadow:0 3px 8px #0006}#actions{display:flex;gap:13px;align-items:end;pointer-events:auto}button{border:2px solid #ffffffbb;border-radius:50%;width:76px;height:76px;font-size:13px;font-weight:1000;color:white;background:#e65b32;box-shadow:0 5px 0 #8d321d;touch-action:none}button:active{transform:translateY(4px);box-shadow:0 1px 0 #8d321d}#pass{width:60px;height:60px;background:#287fc2;box-shadow:0 5px 0 #174d78}#menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#0a3028b8,#0a3028e8);color:white;text-align:center;padding:20px}#panel{max-width:420px;width:100%;padding:26px 20px;border:2px solid #ffffff66;border-radius:24px;background:#174b35ed;box-shadow:0 15px 50px #0008}h1{font-size:clamp(28px,8vw,44px);line-height:1;margin:0 0 8px;color:#ffdf68;text-shadow:0 4px #8a5222}#panel p{color:#e1f3df;font-size:14px;line-height:1.5}#start{border-radius:14px;width:100%;height:54px;background:#ffc83d;color:#3b2b0c;box-shadow:0 5px 0 #b17c17;font-size:17px}#note{font-size:11px;color:#b9d9c2;margin-top:14px}@media(min-width:800px){#controls{max-width:900px;left:50%;transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div id="help">BOLA BOCAH INDONESIA · 5 lawan 5</div><div id="top"><span id="team">KAMPUNG FC</span><span id="score">0 - 0</span><span id="clock">02:00</span></div><div id="controls"><div id="stick"><div id="nub"></div></div><div id="actions"><button id="pass">OPER</button><button id="shoot">TENDANG</button></div></div></div>
+<div id="menu"><div id="panel"><h1>BOLA BOCAH<br>INDONESIA</h1><p>Sepak bola kampung 5 lawan 5! Mainkan tim merah, rebut bola, oper, lalu cetak gol ke gawang lawan.</p><button id="start">MULAI MAIN</button><div id="note">Kontrol sentuh · Mode demo offline · HTML5 Canvas</div></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score'),clockEl=document.getElementById('clock'),menu=document.getElementById('menu');
+let W=0,H=0,scale=1,last=0,elapsed=0,running=false,blueScore=0,redScore=0,matchTime=120;
+const world={w:1000,h:600};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);scale=Math.min(W/1000,H/600); }
+addEventListener('resize',resize);resize();
+const make=(team,x,y,i)=>({team,x,y,vx:0,vy:0,r:team==='red'?17:16,i,stun:0});
+let red=[],blue=[],ball={x:500,y:300,vx:0,vy:0,r:10};
+function reset(){red=[make('red',170,180,0),make('red',250,300,1),make('red',160,420,2),make('red',360,220,3),make('red',360,380,4)];blue=[make('blue',830,180,0),make('blue',750,300,1),make('blue',840,420,2),make('blue',640,220,3),make('blue',640,380,4)];ball={x:500,y:300,vx:0,vy:0,r:10};}
+reset();
+const input={x:0,y:0};let selected=red[1],stickPointer=null;
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');
+function stickMove(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),m=Math.min(1,len/43);input.x=len?dx/len*m:0;input.y=len?dy/len*m:0;nub.style.transform='translate('+input.x*35+'px,'+input.y*35+'px)';}
+stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)stickMove(e)});
+function endStick(e){if(e.pointerId!==stickPointer)return;stickPointer=null;input.x=input.y=0;nub.style.transform=''}
+stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
+function kick(power){const dx=ball.x-selected.x,dy=ball.y-selected.y,d=Math.hypot(dx,dy);if(d<65){const a=d>1?Math.atan2(dy,dx):0;ball.vx+=Math.cos(a)*power;ball.vy+=Math.sin(a)*power;}}
+document.getElementById('shoot').addEventListener('pointerdown',e=>{e.preventDefault();kick(8.5)});
+document.getElementById('pass').addEventListener('pointerdown',e=>{e.preventDefault();kick(5.5)});
+document.getElementById('start').onclick=()=>{menu.style.display='none';running=true;last=performance.now()};
+function drawBackground(){ctx.fillStyle='#77bd59';ctx.fillRect(0,0,1000,600);
+ // rice fields and irrigation
+ for(let i=0;i<8;i++){ctx.fillStyle=i%2?'#a4d46a':'#8dca5d';ctx.fillRect(i*135-20,0,95,600);ctx.fillStyle='#55a9ad';ctx.fillRect(i*135+75,0,9,600);ctx.strokeStyle='#c9e89a';ctx.lineWidth=2;for(let y=0;y<600;y+=22){ctx.beginPath();ctx.moveTo(i*135,y);ctx.lineTo(i*135+70,y+8);ctx.stroke()}}
+ // distant village
+ for(let i=0;i<8;i++){let x=i*145+25,y=35+(i%3)*20;ctx.fillStyle='#806044';ctx.fillRect(x,y+20,55,38);ctx.fillStyle=i%2?'#c94f38':'#d6a14c';ctx.beginPath();ctx.moveTo(x-8,y+22);ctx.lineTo(x+27,y-5);ctx.lineTo(x+65,y+22);ctx.fill();tree(x-15,y+35);tree(x+72,y+30)}
+}
+function tree(x,y){ctx.fillStyle='#76502e';ctx.fillRect(x-4,y,8,24);ctx.fillStyle='#287b3d';ctx.beginPath();ctx.arc(x,y-5,17,0,7);ctx.fill();ctx.fillStyle='#469b4a';ctx.beginPath();ctx.arc(x-8,y-12,10,0,7);ctx.fill()}
+function field(){ctx.fillStyle='#3f9c4b';ctx.fillRect(90,70,820,460);for(let i=0;i<10;i++){ctx.fillStyle=i%2?'#45a653':'#3e994b';ctx.fillRect(90+i*82,70,82,460)}
+ctx.strokeStyle='#f5f5d9';ctx.lineWidth=4;ctx.strokeRect(90,70,820,460);ctx.beginPath();ctx.moveTo(500,70);ctx.lineTo(500,530);ctx.stroke();ctx.beginPath();ctx.arc(500,300,75,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#f5f5d9';ctx.beginPath();ctx.arc(500,300,4,0,7);ctx.fill();
+ctx.strokeRect(90,205,125,190);ctx.strokeRect(785,205,125,190);ctx.strokeRect(90,245,48,110);ctx.strokeRect(862,245,48,110);
+ctx.fillStyle='#ddd';ctx.fillRect(55,245,35,110);ctx.fillRect(910,245,35,110);ctx.strokeStyle='#fff';ctx.lineWidth=5;for(let y=250;y<355;y+=20){ctx.beginPath();ctx.moveTo(55,y);ctx.lineTo(90,y);ctx.stroke();ctx.beginPath();ctx.moveTo(910,y);ctx.lineTo(945,y);ctx.stroke()}}
+function drawPlayer(p){ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,14,18,8,0,0,7);ctx.fill();ctx.fillStyle=p.team==='red'?'#e64d3d':'#287ed0';ctx.fillRect(-11,-8,22,20);ctx.fillStyle='#f0c49b';ctx.beginPath();ctx.arc(0,-17,11,0,7);ctx.fill();ctx.fillStyle='#2c201b';ctx.beginPath();ctx.arc(0,-21,11,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-4,-17,2.3,0,7);ctx.arc(4,-17,2.3,0,7);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-4,-17,1,0,7);ctx.arc(4,-17,1,0,7);ctx.fill();ctx.strokeStyle='#f0c49b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-10,-4);ctx.lineTo(-15,5);ctx.moveTo(10,-4);ctx.lineTo(15,5);ctx.stroke();ctx.strokeStyle='#26313c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-5,11);ctx.lineTo(-7,19);ctx.moveTo(5,11);ctx.lineTo(7,19);ctx.stroke();if(p===selected){ctx.strokeStyle='#ffeb70';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,14,23,11,0,0,7);ctx.stroke()}ctx.restore()}
+function drawBall(){ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(ball.x,ball.y+7,12,5,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,7);ctx.fill();ctx.strokeStyle='#263238';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(ball.x,ball.y,3,0,7);ctx.fill()}
+function nearestToBall(){let best=red[0],d=1e9;for(const p of red){let q=Math.hypot(ball.x-p.x,ball.y-p.y);if(q<d){d=q;best=p}}selected=best}
+function update(dt){if(!running)return;elapsed+=dt;matchTime=Math.max(0,120-elapsed);clockEl.textContent=String(Math.floor(matchTime/60)).padStart(2,'0')+':'+String(Math.floor(matchTime%60)).padStart(2,'0');
+nearestToBall();
+const speed=175;selected.vx=input.x*speed;selected.vy=input.y*speed;
+for(const p of [...red,...blue]){if(p!==selected){let tx,ty;if(p.team==='blue'){tx=ball.x+(p.i%2?35:-35);ty=ball.y+(p.i-2)*27}else{tx=ball.x+(p.i-2)*40;ty=ball.y+(p.i%2?50:-50)}let dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1,sp=p.team==='blue'?92:62;p.vx=dx/d*sp;p.vy=dy/d*sp}
+p.x=clamp(p.x+p.vx*dt,105,895);p.y=clamp(p.y+p.vy*dt,85,515)}
+// player-ball and player-player collisions
+for(const p of [...red,...blue]){let dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy)||1,min=p.r+ball.r;if(d<min){let nx=dx/d,ny=dy/d;ball.x=p.x+nx*min;ball.y=p.y+ny*min;ball.vx+=nx*(p===selected?1.9:.55);ball.vy+=ny*(p===selected?1.9:.55)}}
+ball.x+=ball.vx;ball.y+=ball.vy;ball.vx*=Math.pow(.985,dt*60);ball.vy*=Math.pow(.985,dt*60);if(ball.y<82||ball.y>518){ball.y=clamp(ball.y,82,518);ball.vy*=-.72}
+if(ball.x<91&&ball.y>245&&ball.y<355){blueScore++;resetBall()}else if(ball.x>909&&ball.y>245&&ball.y<355){redScore++;resetBall()}else if(ball.x<100||ball.x>900){ball.x=clamp(ball.x,100,900);ball.vx*=-.7}
+scoreEl.textContent=redScore+' - '+blueScore;
+if(matchTime<=0){running=false;menu.style.display='grid';document.querySelector('#panel p').textContent='Pertandingan selesai! Skor akhir '+redScore+' - '+blueScore+'.';document.getElementById('start').textContent='MAIN LAGI';elapsed=0;redScore=blueScore=0;reset()}}
+function resetBall(){ball={x:500,y:300,vx:0,vy:0}}
+function render(){ctx.clearRect(0,0,W,H);ctx.save();ctx.translate((W-1000*scale)/2,(H-600*scale)/2);ctx.scale(scale,scale);drawBackground();field();for(const p of [...red,...blue].sort((a,b)=>a.y-b.y))drawPlayer(p);drawBall();ctx.restore()}
+function loop(t){let dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);render();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
